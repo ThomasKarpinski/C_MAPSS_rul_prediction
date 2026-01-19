@@ -1,11 +1,11 @@
-# test_preparation.py
 import pandas as pd
 
 def preprocess_test_data(
     fitted_scaler,
     drop_columns_from_train,
     test_path="data/test_FD001.txt",
-    rul_path="data/RUL_FD001.txt"
+    rul_path="data/RUL_FD001.txt",
+    RUL_MAX=125
 ):
     columns = [
         "unit_number",
@@ -20,13 +20,17 @@ def preprocess_test_data(
     test_df.columns = columns
 
     true_rul = pd.read_csv(rul_path, sep='\s+', header=None)
-    test_df['RUL'] = true_rul[0]
+    true_rul.columns = ['RUL']
 
-    test_df = test_df.drop(columns=drop_columns_from_train)
+    last_cycle_df = test_df.groupby('unit_number').last().reset_index()
+    last_cycle_df['RUL'] = true_rul['RUL'].clip(upper=RUL_MAX)
+
+    last_cycle_df = last_cycle_df.drop(columns=drop_columns_from_train, errors='ignore')
 
     excluded = ['unit_number', 'time_in_cycles', 'max_cycles', 'RUL']
-    feature_columns = [c for c in test_df.columns if c not in excluded]
+    feature_columns = [c for c in last_cycle_df.columns if c not in excluded]
 
-    test_df[feature_columns] = fitted_scaler.transform(test_df[feature_columns])
+    last_cycle_df[feature_columns] = fitted_scaler.transform(last_cycle_df[feature_columns])
 
-    return test_df
+    return last_cycle_df
+
