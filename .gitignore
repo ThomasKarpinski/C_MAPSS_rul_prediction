@@ -5,3 +5,11 @@ venv/
 # Raw data
 CMPASSData/
 /CMPASSData/
+
+# notes
+notes.txt
+tutorials/
+
+data/MNIST/
+
+Wklejony obraz.png
